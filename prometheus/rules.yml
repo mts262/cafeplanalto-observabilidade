@@ -68,3 +68,12 @@ groups:
         annotations:
           summary: "Exporter/coletor indisponivel"
           description: "Job {{ $labels.job }} ({{ $labels.instance }}) sem coleta."
+
+      - alert: SondaFilialInacessivel
+        expr: up{job="blackbox-exporter"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Sonda da filial inacessivel (enlace WAN, rota ou filial fora)"
+          description: "O Prometheus nao consegue coletar a sonda em {{ $labels.instance }}."

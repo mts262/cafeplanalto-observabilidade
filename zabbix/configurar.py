@@ -218,7 +218,7 @@ TRIGGERS = [
     (
         "r-filial",
         T_WAN_RUIM,
-        "avg(/r-filial/icmppingsec,#3)>0.15 or avg(/r-filial/icmppingloss,#3)>2",
+        "(avg(/r-filial/icmppingsec,#3)>0.15 or avg(/r-filial/icmppingloss,#3)>2) and last(/r-filial/icmpping)=1",
         3,
         [("r-filial", T_WAN)],
     ),
@@ -900,6 +900,35 @@ def mapa_rede():
         if candidato:
             links.append(candidato)
 
+    # Enlace WAN como elemento do tipo trigger (a API recusa linktriggers no Zabbix 8.0)
+    try:
+        wan_trig = api("trigger.get", {"hostids": id_host("r-filial"),
+                                       "filter": {"description": T_WAN}, "output": ["triggerid"]})
+        direto = [e for e in links if e["label"].startswith("WAN")]
+        if wan_trig and direto:
+            antigo = direto[0]
+            sid = str(len(selements) + 1)
+            selements.append({"selementid": sid, "elementtype": "2", "iconid_off": "185",
+                              "label": "Enlace WAN 10.0.0.0/30", "label_location": "0",
+                              "x": "600", "y": "80",
+                              "elements": [{"triggerid": wan_trig[0]["triggerid"]}]})
+            links.remove(antigo)
+            for ponta in (antigo["selementid1"], antigo["selementid2"]):
+                links.append({"selementid1": ponta, "selementid2": sid,
+                              "label": "", "drawtype": "0", "color": "00CC00"})
+    except RuntimeError as erro:
+        print("Aviso: elemento do enlace WAN nao criado:", erro)
+
+    try:
+        wan = api("trigger.get", {"hostids": id_host("r-filial"),
+                                  "filter": {"description": T_WAN}, "output": ["triggerid"]})
+        for enlace in links:
+            if wan and enlace["label"].startswith("WAN"):
+                enlace["linktriggers"] = [{"triggerid": wan[0]["triggerid"],
+                                           "color": "DD0000", "drawtype": "2"}]
+    except RuntimeError as erro:
+        print("Aviso: enlace do mapa sem gatilho de cor:", erro)
+
     existentes = api("map.get", {"filter": {"name": [nome_mapa]}, "output": ["sysmapid"]})
     params_mapa = {
         "name": nome_mapa,
@@ -915,7 +944,15 @@ def mapa_rede():
         params_mapa["sysmapid"] = existentes[0]["sysmapid"]
         api("map.update", params_mapa)
     else:
-        api("map.create", params_mapa)
+        try:
+            api("map.create", params_mapa)
+        except RuntimeError as erro:
+            if "linktriggers" not in str(erro):
+                raise
+            print("Aviso: o Zabbix recusou linktriggers; mapa criado sem cor de enlace:", erro)
+            for enlace in params_mapa["links"]:
+                enlace.pop("linktriggers", None)
+            api("map.create", params_mapa)
     print(f"Mapa de rede configurado: {nome_mapa} ({len(selements)} hosts, {len(links)} enlaces)")
 
 
@@ -973,6 +1010,46 @@ def dashboard_infra(gid):
     else:
         api("dashboard.create", params_dash)
     print(f"Dashboard configurado: {nome_dash}")
+
+
+def desativar_triggers_redundantes():
+    # Triggers padrao do template ICMP que duplicam a do enlace WAN ou fazem cascata sobre ela
+    for host in ["r-filial", "cliente-carga"]:
+        try:
+            hid = id_host(host)
+        except RuntimeError:
+            continue
+        achadas = api("trigger.get", {"hostids": hid,
+                                      "output": ["triggerid", "description", "status"],
+                                      "search": {"description": "Unavailable by ICMP ping"}})
+        for t in achadas:
+            if t["status"] != "0":
+                continue
+            try:
+                api("trigger.update", {"triggerid": t["triggerid"], "status": 1})
+                print(f"Trigger redundante desativada em {host}: {t['description']}")
+            except RuntimeError as erro:
+                print(f"Aviso: nao consegui desativar em {host}: {erro}")
+
+
+def desativar_triggers_de_reinicio():
+    # "has been restarted" gera alerta falso e e-mail a cada make up
+    for host in ["dns", "web", "api", "db"]:
+        try:
+            hid = id_host(host)
+        except RuntimeError:
+            continue
+        achadas = api("trigger.get", {"hostids": hid,
+                                      "output": ["triggerid", "description", "status"],
+                                      "search": {"description": "has been restarted"}})
+        for t in achadas:
+            if t["status"] != "0":
+                continue
+            try:
+                api("trigger.update", {"triggerid": t["triggerid"], "status": 1})
+                print(f"Trigger de reinicio desativada em {host}: {t['description']}")
+            except RuntimeError as erro:
+                print(f"Aviso: nao consegui desativar em {host}: {erro}")
 
 
 def configurar():
@@ -1071,9 +1148,13 @@ def configurar():
         except RuntimeError as erro:
             print("Aviso: descoberta nao iniciada:", erro)
 
-    mapa_rede()
-    notificacao_email(gid)
-    dashboard_infra(gid)
+    desativar_triggers_redundantes()
+    desativar_triggers_de_reinicio()
+    for etapa, args in ((mapa_rede, ()), (notificacao_email, (gid,)), (dashboard_infra, (gid,))):
+        try:
+            etapa(*args)
+        except RuntimeError as erro:
+            print(f"Aviso: {etapa.__name__} falhou e foi ignorada: {erro}")
 
     print("Configuracao concluida.")
     print("Aguarde cerca de 1 minuto e execute: make zabbix-status")
