@@ -19,6 +19,7 @@ up: build
 down:
 	sudo containerlab destroy -t $(TOPO) --cleanup
 	@for b in $(BRIDGES); do sudo ip link del $$b 2>/dev/null || true; done
+	sudo rm -rf dados
 
 redeploy: down up
 
