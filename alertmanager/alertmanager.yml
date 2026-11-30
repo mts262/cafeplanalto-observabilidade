@@ -1,5 +1,10 @@
 global:
   resolve_timeout: 5m
+  smtp_smarthost: "smtp.gmail.com:587"
+  smtp_from: "lewinlevi1@gmail.com"
+  smtp_auth_username: "lewinlevi1@gmail.com"
+  smtp_auth_password_file: "/etc/alertmanager/smtp_password"
+  smtp_require_tls: true
 
 route:
   receiver: padrao
@@ -12,4 +17,7 @@ receivers:
   - name: padrao
     webhook_configs:
       - url: "http://172.20.99.22:3000/api/alertmanager/webhook"
+        send_resolved: true
+    email_configs:
+      - to: "lewinlevi1@gmail.com"
         send_resolved: true

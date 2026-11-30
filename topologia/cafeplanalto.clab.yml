@@ -225,7 +225,8 @@ topology:
         - 9093:9093
       binds:
         - ../alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
-      cmd: --config.file=/etc/alertmanager/alertmanager.yml
+        - ../alertmanager/smtp_password:/etc/alertmanager/smtp_password:ro
+      cmd: --config.file=/etc/alertmanager/alertmanager.yml --web.external-url=http://localhost:9093
       exec:
         - ip addr add 172.20.99.21/24 dev eth1
         - ip route add 172.20.0.0/16 via 172.20.99.1

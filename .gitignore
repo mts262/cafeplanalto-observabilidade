@@ -228,3 +228,5 @@ dados/
 
 # Credenciais de notificacao (nunca versionar)
 zabbix/notificacao.env
+
+alertmanager/smtp.env

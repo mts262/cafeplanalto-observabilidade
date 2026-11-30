@@ -12,6 +12,8 @@ build:
 up: build
 	@mkdir -p dados/prometheus dados/grafana dados/loki && sudo chmod 777 dados dados/prometheus dados/grafana dados/loki 2>/dev/null || true
 	@for b in $(BRIDGES); do sudo ip link add $$b type bridge 2>/dev/null || true; sudo ip link set $$b up; done
+	@if [ -f alertmanager/smtp.env ]; then grep -E '^SMTP_SENHA=' alertmanager/smtp.env | head -n1 | cut -d= -f2- | tr -d '[:space:]' > alertmanager/smtp_password; elif [ -f zabbix/notificacao.env ]; then grep -E '^SMTP_SENHA=' zabbix/notificacao.env | head -n1 | cut -d= -f2- | tr -d '[:space:]' > alertmanager/smtp_password; else : > alertmanager/smtp_password; fi
+	@chmod 644 alertmanager/smtp_password 2>/dev/null || true
 	sudo containerlab deploy -t $(TOPO)
 	$(MAKE) ips-extra
 	$(MAKE) zabbix
@@ -19,7 +21,7 @@ up: build
 down:
 	sudo containerlab destroy -t $(TOPO) --cleanup
 	@for b in $(BRIDGES); do sudo ip link del $$b 2>/dev/null || true; done
-	sudo rm -rf dados
+	sudo rm -rf dados alertmanager/smtp_password
 
 redeploy: down up
 

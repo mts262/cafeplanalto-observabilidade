@@ -828,13 +828,13 @@ def notificacao_email(gid):
 def mapa_rede():
     nome_mapa = "Cafe Planalto - Topologia"
     coords = {
-        "r-matriz": (420, 80),
-        "r-filial": (780, 80),
-        "dns": (120, 220),
-        "web": (280, 220),
-        "api": (440, 220),
-        "db": (600, 220),
-        "cliente-carga": (780, 240),
+        "r-matriz": (240, 70),
+        "r-filial": (920, 70),
+        "dns": (160, 260),
+        "web": (360, 260),
+        "api": (560, 260),
+        "db": (760, 260),
+        "cliente-carga": (920, 280),
     }
 
     selements = []
@@ -861,25 +861,26 @@ def mapa_rede():
         selement_por_host[h_nome] = selem_id
         idx += 1
 
-    def link_trafego(h1, h2, host_if, label_base):
+    def link_trafego(h1, h2, host_if, label_base, mostrar_rx=True):
         if h1 not in selement_por_host or h2 not in selement_por_host:
             return None
-        lbl = label_base
-        try:
-            hid = id_host(h_nome := host_if)
-            itens = api(
-                "item.get",
-                {
-                    "hostids": hid,
-                    "search": {"key_": "net.if.in[ifInOctets"},
-                    "output": ["key_"],
-                },
-            )
-            if itens:
-                chave_in = itens[0]["key_"]
-                lbl = f"{label_base}\nRX: {{{h_nome}:{chave_in}.last()}}"
-        except RuntimeError:
-            pass
+        lbl = label_base if mostrar_rx else ""
+        if mostrar_rx:
+            try:
+                id_host(host_if)
+                itens = api(
+                    "item.get",
+                    {
+                        "hostids": id_host(host_if),
+                        "search": {"key_": "net.if.in[ifInOctets"},
+                        "output": ["key_"],
+                    },
+                )
+                if itens:
+                    chave_in = itens[0]["key_"]
+                    lbl = f"{label_base}\nRX: {{?last(/{host_if}/{chave_in})}}"
+            except RuntimeError:
+                pass
         return {
             "selementid1": selement_por_host[h1],
             "selementid2": selement_por_host[h2],
@@ -890,50 +891,61 @@ def mapa_rede():
 
     links = []
     for candidato in [
-        link_trafego("r-matriz", "r-filial", "r-filial", "WAN 10.0.0.0/30"),
-        link_trafego("r-matriz", "dns", "r-matriz", "LAN Servicos"),
-        link_trafego("r-matriz", "web", "r-matriz", "LAN Servicos"),
-        link_trafego("r-matriz", "api", "r-matriz", "LAN Servicos"),
-        link_trafego("r-matriz", "db", "r-matriz", "LAN Servicos"),
-        link_trafego("r-filial", "cliente-carga", "r-filial", "LAN Filial"),
+        link_trafego("r-matriz", "r-filial", "r-filial", "WAN 10.0.0.0/30", True),
+        link_trafego("r-matriz", "dns", "r-matriz", "LAN Servicos", True),
+        link_trafego("r-matriz", "web", "r-matriz", "LAN Servicos", False),
+        link_trafego("r-matriz", "api", "r-matriz", "LAN Servicos", False),
+        link_trafego("r-matriz", "db", "r-matriz", "LAN Servicos", False),
+        link_trafego("r-filial", "cliente-carga", "r-filial", "LAN Filial", True),
     ]:
         if candidato:
             links.append(candidato)
 
     # Enlace WAN como elemento do tipo trigger (a API recusa linktriggers no Zabbix 8.0)
     try:
-        wan_trig = api("trigger.get", {"hostids": id_host("r-filial"),
-                                       "filter": {"description": T_WAN}, "output": ["triggerid"]})
+        wan_trig = api(
+            "trigger.get",
+            {
+                "hostids": id_host("r-filial"),
+                "filter": {"description": T_WAN},
+                "output": ["triggerid"],
+            },
+        )
         direto = [e for e in links if e["label"].startswith("WAN")]
         if wan_trig and direto:
             antigo = direto[0]
             sid = str(len(selements) + 1)
-            selements.append({"selementid": sid, "elementtype": "2", "iconid_off": "185",
-                              "label": "Enlace WAN 10.0.0.0/30", "label_location": "0",
-                              "x": "600", "y": "80",
-                              "elements": [{"triggerid": wan_trig[0]["triggerid"]}]})
+            selements.append(
+                {
+                    "selementid": sid,
+                    "elementtype": "2",
+                    "iconid_off": "185",
+                    "label": "Enlace WAN 10.0.0.0/30",
+                    "label_location": "0",
+                    "x": "580",
+                    "y": "70",
+                    "elements": [{"triggerid": wan_trig[0]["triggerid"]}],
+                }
+            )
             links.remove(antigo)
             for ponta in (antigo["selementid1"], antigo["selementid2"]):
-                links.append({"selementid1": ponta, "selementid2": sid,
-                              "label": "", "drawtype": "0", "color": "00CC00"})
+                links.append(
+                    {
+                        "selementid1": ponta,
+                        "selementid2": sid,
+                        "label": "",
+                        "drawtype": "0",
+                        "color": "00CC00",
+                    }
+                )
     except RuntimeError as erro:
         print("Aviso: elemento do enlace WAN nao criado:", erro)
-
-    try:
-        wan = api("trigger.get", {"hostids": id_host("r-filial"),
-                                  "filter": {"description": T_WAN}, "output": ["triggerid"]})
-        for enlace in links:
-            if wan and enlace["label"].startswith("WAN"):
-                enlace["linktriggers"] = [{"triggerid": wan[0]["triggerid"],
-                                           "color": "DD0000", "drawtype": "2"}]
-    except RuntimeError as erro:
-        print("Aviso: enlace do mapa sem gatilho de cor:", erro)
 
     existentes = api("map.get", {"filter": {"name": [nome_mapa]}, "output": ["sysmapid"]})
     params_mapa = {
         "name": nome_mapa,
-        "width": "960",
-        "height": "360",
+        "width": "1160",
+        "height": "480",
         "label_type": "0",
         "expandproblem": "1",
         "markelements": "1",
@@ -941,35 +953,50 @@ def mapa_rede():
         "links": links,
     }
     if existentes:
-        params_mapa["sysmapid"] = existentes[0]["sysmapid"]
+        sysmapid = existentes[0]["sysmapid"]
+        params_mapa["sysmapid"] = sysmapid
         api("map.update", params_mapa)
     else:
-        try:
-            api("map.create", params_mapa)
-        except RuntimeError as erro:
-            if "linktriggers" not in str(erro):
-                raise
-            print("Aviso: o Zabbix recusou linktriggers; mapa criado sem cor de enlace:", erro)
-            for enlace in params_mapa["links"]:
-                enlace.pop("linktriggers", None)
-            api("map.create", params_mapa)
-    print(f"Mapa de rede configurado: {nome_mapa} ({len(selements)} hosts, {len(links)} enlaces)")
+        criado = api("map.create", params_mapa)
+        sysmapid = criado["sysmapids"][0]
+    print(f"Mapa de rede configurado: {nome_mapa} (id={sysmapid}, {len(selements)} elementos, {len(links)} enlaces)")
+    return sysmapid
 
 
-def dashboard_infra(gid):
+def _achar_grafico_id(host, nome_grafico):
+    res = api("host.get", {"output": ["hostid"], "filter": {"host": [host]}})
+    if not res:
+        return None
+    graficos = api(
+        "graph.get",
+        {
+            "hostids": res[0]["hostid"],
+            "filter": {"name": nome_grafico},
+            "output": ["graphid"],
+        },
+    )
+    return graficos[0]["graphid"] if graficos else None
+
+
+def dashboard_infra(gid, sysmapid=None):
     nome_dash = "Cafe Planalto - Infraestrutura"
+    if not sysmapid:
+        mapas = api("map.get", {"filter": {"name": ["Cafe Planalto - Topologia"]}, "output": ["sysmapid"]})
+        if mapas:
+            sysmapid = mapas[0]["sysmapid"]
+
     widgets = [
         {
             "type": "problems",
             "name": "Problemas ativos (Cafe Planalto)",
             "x": "0",
             "y": "0",
-            "width": "12",
-            "height": "5",
+            "width": "72",
+            "height": "7",
             "fields": [
                 {
                     "type": "2",
-                    "name": "groupids",
+                    "name": "groupids.0",
                     "value": gid,
                 }
             ],
@@ -978,26 +1005,57 @@ def dashboard_infra(gid):
             "type": "hostavail",
             "name": "Disponibilidade dos hosts",
             "x": "0",
-            "y": "5",
-            "width": "6",
-            "height": "4",
+            "y": "7",
+            "width": "24",
+            "height": "9",
             "fields": [
                 {
                     "type": "2",
-                    "name": "groupids",
+                    "name": "groupids.0",
                     "value": gid,
                 }
             ],
         },
-        {
-            "type": "map",
-            "name": "Topologia Cafe Planalto",
-            "x": "6",
-            "y": "5",
-            "width": "6",
-            "height": "4",
-        },
     ]
+
+    if sysmapid:
+        widgets.append(
+            {
+                "type": "map",
+                "name": "Topologia Cafe Planalto",
+                "x": "24",
+                "y": "7",
+                "width": "48",
+                "height": "9",
+                "fields": [
+                    {
+                        "type": "8",
+                        "name": "sysmapid",
+                        "value": str(sysmapid),
+                    }
+                ],
+            }
+        )
+
+    graphid = _achar_grafico_id("r-filial", "Enlace WAN: latencia (s) e perda (%) por ICMP")
+    if graphid:
+        widgets.append(
+            {
+                "type": "graph",
+                "name": "Enlace WAN: latencia (s) e perda (%) por ICMP",
+                "x": "0",
+                "y": "16",
+                "width": "72",
+                "height": "7",
+                "fields": [
+                    {
+                        "type": "6",
+                        "name": "graphid",
+                        "value": str(graphid),
+                    }
+                ],
+            }
+        )
 
     existentes = api("dashboard.get", {"filter": {"name": [nome_dash]}, "output": ["dashboardid"]})
     params_dash = {
@@ -1009,9 +1067,7 @@ def dashboard_infra(gid):
         api("dashboard.update", params_dash)
     else:
         api("dashboard.create", params_dash)
-    print(f"Dashboard configurado: {nome_dash}")
-
-
+    print(f"Dashboard configurado: {nome_dash} ({len(widgets)} widgets)")
 def desativar_triggers_redundantes():
     # Triggers padrao do template ICMP que duplicam a do enlace WAN ou fazem cascata sobre ela
     for host in ["r-filial", "cliente-carga"]:
@@ -1150,11 +1206,21 @@ def configurar():
 
     desativar_triggers_redundantes()
     desativar_triggers_de_reinicio()
-    for etapa, args in ((mapa_rede, ()), (notificacao_email, (gid,)), (dashboard_infra, (gid,))):
-        try:
-            etapa(*args)
-        except RuntimeError as erro:
-            print(f"Aviso: {etapa.__name__} falhou e foi ignorada: {erro}")
+    sysmapid = None
+    try:
+        sysmapid = mapa_rede()
+    except RuntimeError as erro:
+        print(f"Aviso: mapa_rede falhou e foi ignorada: {erro}")
+
+    try:
+        notificacao_email(gid)
+    except RuntimeError as erro:
+        print(f"Aviso: notificacao_email falhou e foi ignorada: {erro}")
+
+    try:
+        dashboard_infra(gid, sysmapid=sysmapid)
+    except RuntimeError as erro:
+        print(f"Aviso: dashboard_infra falhou e foi ignorada: {erro}")
 
     print("Configuracao concluida.")
     print("Aguarde cerca de 1 minuto e execute: make zabbix-status")
