@@ -230,3 +230,4 @@ dados/
 zabbix/notificacao.env
 
 alertmanager/smtp.env
+alertmanager/smtp_password
