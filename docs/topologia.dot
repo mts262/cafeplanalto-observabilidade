@@ -1,0 +1,95 @@
+digraph CafePlanalto {
+  rankdir=TB;
+  splines=ortho;
+  nodesep=0.45;
+  ranksep=0.7;
+  fontname="Helvetica";
+  fontsize=11;
+  compound=true;
+
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, margin="0.14,0.08"];
+  edge [fontname="Helvetica", fontsize=9, color="#475569"];
+
+  // Rede Fora de Banda (Containerlab Management)
+  subgraph cluster_oob {
+    label="Gerência Out-of-Band Containerlab (172.30.0.0/24 - eth0 de todos os nós)\nTráfego exclusivamente administrativo — nunca utilizado pela coleta de monitoramento";
+    style="dashed,rounded";
+    color="#64748B";
+    fontcolor="#334155";
+    bgcolor="#F8FAFC";
+    oob_note [label="Switch Virtual Docker: clab-mgmt (172.30.0.0/24)\nExposição de portas locais: Zabbix :8080 | Grafana :3000 | Prometheus :9090 | Alertmanager :9093", fillcolor="#E2E8F0", color="#94A3B8"];
+  }
+
+  // Matriz
+  subgraph cluster_matriz {
+    label="MATRIZ — Café Planalto";
+    style="rounded,bold";
+    color="#1E3A8A";
+    fontcolor="#1E3A8A";
+    bgcolor="#EFF6FF";
+
+    r_matriz [label="r-matriz (FRR + SNMPd)\neth1 (WAN): 10.0.0.1/30\neth2 (Serviços): 172.20.10.1/24\neth3 (Gerência): 172.20.99.1/24", fillcolor="#DBEAFE", color="#1D4ED8", penwidth=1.5];
+
+    // LAN Serviços
+    subgraph cluster_servicos {
+      label="LAN Serviços (172.20.10.0/24) — Bridge: br-servicos";
+      style="rounded";
+      color="#047857";
+      fontcolor="#065F46";
+      bgcolor="#ECFDF5";
+
+      dns [label="dns (CoreDNS)\n172.20.10.10\n+ agent-dns", fillcolor="#D1FAE5", color="#059669"];
+      web [label="web (Nginx)\n172.20.10.20\n+ agent-web", fillcolor="#D1FAE5", color="#059669"];
+      api [label="api (FastAPI)\n172.20.10.21:8000\n+ agent-api", fillcolor="#D1FAE5", color="#059669"];
+      db  [label="db (PostgreSQL 16)\n172.20.10.22:5432\n+ agent-db", fillcolor="#D1FAE5", color="#059669"];
+    }
+
+    // LAN Gerência
+    subgraph cluster_gerencia {
+      label="LAN Gerência (172.20.99.0/24) — Bridge: br-gestao";
+      style="rounded";
+      color="#6D28D9";
+      fontcolor="#5B21B6";
+      bgcolor="#F5F3FF";
+
+      zbx_srv [label="zabbix-server\n172.20.99.10", fillcolor="#EDE9FE", color="#7C3AED"];
+      zbx_web [label="zabbix-web\n172.20.99.11", fillcolor="#EDE9FE", color="#7C3AED"];
+      zbx_db  [label="zabbix-db\n172.20.99.12", fillcolor="#EDE9FE", color="#7C3AED"];
+      prom    [label="prometheus\n172.20.99.20", fillcolor="#EDE9FE", color="#7C3AED"];
+      alert   [label="alertmanager\n172.20.99.21", fillcolor="#EDE9FE", color="#7C3AED"];
+      graf    [label="grafana\n172.20.99.22", fillcolor="#EDE9FE", color="#7C3AED"];
+      loki    [label="loki (172.20.99.23)\nalloy (172.20.99.28)", fillcolor="#EDE9FE", color="#7C3AED"];
+      exps    [label="Exporters:\nnode (.24) | cadvisor (.25)\npostgres (.26) | nginx (.27)", fillcolor="#EDE9FE", color="#7C3AED"];
+    }
+
+    r_matriz -> web [lhead=cluster_servicos, label="eth2"];
+    r_matriz -> prom [lhead=cluster_gerencia, label="eth3"];
+  }
+
+  // Filial
+  subgraph cluster_filial {
+    label="FILIAL — Café Planalto";
+    style="rounded,bold";
+    color="#B45309";
+    fontcolor="#92400E";
+    bgcolor="#FFFBEB";
+
+    r_filial [label="r-filial (FRR + SNMPd)\neth1 (WAN): 10.0.0.2/30\neth2 (Filial): 172.20.20.1/24", fillcolor="#FEF3C7", color="#D97706", penwidth=1.5];
+
+    subgraph cluster_lan_filial {
+      label="LAN Filial (172.20.20.0/24) — Bridge: br-filial";
+      style="rounded";
+      color="#B45309";
+      fontcolor="#92400E";
+      bgcolor="#FEF9C3";
+
+      carga    [label="cliente-carga (k6)\n172.20.20.20\n10 req/s HTTP", fillcolor="#FDE68A", color="#D97706"];
+      blackbox [label="blackbox-exporter\n172.20.20.30:9115\nSondas HTTP/DNS/ICMP", fillcolor="#FDE68A", color="#D97706"];
+    }
+
+    r_filial -> carga [lhead=cluster_lan_filial, label="eth2"];
+  }
+
+  // Enlace WAN
+  r_matriz -> r_filial [dir=both, color="#DC2626", penwidth=2.5, xlabel="  Enlace WAN: 10.0.0.0/30  \n  (eth1 <-> eth1)  ", fontcolor="#DC2626"];
+}

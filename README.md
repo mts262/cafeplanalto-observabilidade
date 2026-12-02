@@ -4,8 +4,6 @@ Laboratório virtual de uma torrefação fictícia (matriz e filial ligadas por 
 
 Autores: Matheus Pereira Rodrigues e Vinícius Ribeiro.
 
-> **Versão parcial.** A versão final deste README será escrita ao concluir o trabalho. A seção "Estado atual", no fim, lista o que está pronto e o que falta.
-
 ## Visão geral
 
 O ambiente inteiro roda em contêineres (24 no total), orquestrados pelo Containerlab a partir de um único arquivo, `topologia/cafeplanalto.clab.yml`, e sobe com um comando (`make up`).
@@ -74,14 +72,14 @@ Definidas nos arquivos `topologia/configs/*/frr.conf` (roteadores) e nos `exec` 
 ```bash
 sudo apt update && sudo apt install -y ca-certificates curl git make
 sudo install -m 0755 -d /etc/apt/keyrings
-sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+sudo curl -fsSL [https://download.docker.com/linux/ubuntu/gpg](https://download.docker.com/linux/ubuntu/gpg) -o /etc/apt/keyrings/docker.asc
 sudo chmod a+r /etc/apt/keyrings/docker.asc
-echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] [https://download.docker.com/linux/ubuntu](https://download.docker.com/linux/ubuntu) $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
 sudo apt update
 sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 sudo usermod -aG docker $USER
 sudo systemctl enable --now docker
-curl -sL https://containerlab.dev/setup | sudo -E bash -s "all"
+curl -sL [https://containerlab.dev/setup](https://containerlab.dev/setup) | sudo -E bash -s "all"
 ```
 
 Depois, **feche e abra o terminal** (para o grupo `docker` valer) e confira:
@@ -107,7 +105,7 @@ Aplique com `wsl --shutdown` e siga a instalação do Ubuntu acima, **dentro do 
 ## Subir e derrubar o ambiente
 
 ```bash
-git clone https://github.com/mts262/cafeplanalto-observabilidade.git
+git clone [https://github.com/mts262/cafeplanalto-observabilidade.git](https://github.com/mts262/cafeplanalto-observabilidade.git)
 cd cafeplanalto-observabilidade
 make up
 ```
@@ -157,12 +155,12 @@ make check
 docker exec clab-cafeplanalto-cliente-carga dig +short loja.cafeplanalto.lab
 
 # Loja em três camadas: cria um pedido pelo nome
-docker exec clab-cafeplanalto-cliente-carga wget -qO- --header='Content-Type: application/json' --post-data='{"produto_id":1,"quantidade":2}' http://loja.cafeplanalto.lab/pedidos
+docker exec clab-cafeplanalto-cliente-carga wget -qO- --header='Content-Type: application/json' --post-data='{"produto_id":1,"quantidade":2}' [http://loja.cafeplanalto.lab/pedidos](http://loja.cafeplanalto.lab/pedidos)
 
 # Métricas e carga contínua (deve mostrar cerca de 10 req/s)
-docker exec clab-cafeplanalto-cliente-carga wget -qO- http://api.cafeplanalto.lab:8000/metrics | grep http_requests_total
+docker exec clab-cafeplanalto-cliente-carga wget -qO- [http://api.cafeplanalto.lab:8000/metrics](http://api.cafeplanalto.lab:8000/metrics) | grep http_requests_total
 
-# Prometheus: esperado "13 alvos; 13 up"
+# Prometheus: esperado "15 alvos; 15 up"
 curl -s http://localhost:9090/api/v1/targets | python3 -c "import sys,json; a=json.load(sys.stdin)['data']['activeTargets']; print(len(a),'alvos;',sum(t['health']=='up' for t in a),'up')"
 
 # Zabbix: esperado todos os hosts DISPONIVEL
@@ -201,13 +199,13 @@ Métricas expostas pela API: `http_requests_total` (rota, método, status), `htt
 
 ```bash
 # API lenta (800 ms)
-docker exec clab-cafeplanalto-cliente-carga wget -qO- --header='Content-Type: application/json' --post-data='{"latencia_ms":800}' http://api.cafeplanalto.lab:8000/admin/caos
+docker exec clab-cafeplanalto-cliente-carga wget -qO- --header='Content-Type: application/json' --post-data='{"latencia_ms":800}' [http://api.cafeplanalto.lab:8000/admin/caos](http://api.cafeplanalto.lab:8000/admin/caos)
 
 # 20% de erros 500
-docker exec clab-cafeplanalto-cliente-carga wget -qO- --header='Content-Type: application/json' --post-data='{"taxa_erro":0.2}' http://api.cafeplanalto.lab:8000/admin/caos
+docker exec clab-cafeplanalto-cliente-carga wget -qO- --header='Content-Type: application/json' --post-data='{"taxa_erro":0.2}' [http://api.cafeplanalto.lab:8000/admin/caos](http://api.cafeplanalto.lab:8000/admin/caos)
 
 # Desligar o caos
-docker exec clab-cafeplanalto-cliente-carga wget -qO- --header='Content-Type: application/json' --post-data='{"latencia_ms":0,"taxa_erro":0}' http://api.cafeplanalto.lab:8000/admin/caos
+docker exec clab-cafeplanalto-cliente-carga wget -qO- --header='Content-Type: application/json' --post-data='{"latencia_ms":0,"taxa_erro":0}' [http://api.cafeplanalto.lab:8000/admin/caos](http://api.cafeplanalto.lab:8000/admin/caos)
 ```
 
 O `/health`, o `/metrics` e o `/admin/caos` não sofrem caos.
@@ -277,7 +275,7 @@ Os itens "não suportados" `Number of installed packages` e `r_await`/`w_await` 
 
 As imagens oficiais de loki, alloy e nginx-exporter não têm o comando `ip`, então o IP desses três é aplicado depois do deploy pelo `make ips-extra`.
 
-**Alvos de coleta (`prometheus/prometheus.yml`).** Treze alvos: o próprio Prometheus, a API (`/metrics`), node-exporter, cAdvisor, postgres-exporter, nginx-exporter, o blackbox e as sondas feitas por ele a partir da filial: HTTP (`/health` e `/produtos` de `loja.cafeplanalto.lab`), DNS (módulo `dns_loja` contra o 172.20.10.10) e ICMP (api, db e cliente-carga).
+**Alvos de coleta (`prometheus/prometheus.yml`).** Quinze alvos: o próprio Prometheus, a API (`/metrics`), node-exporter, cAdvisor, postgres-exporter, nginx-exporter, o blackbox e as sondas feitas por ele a partir da filial: HTTP (`/health` e `/produtos` de `loja.cafeplanalto.lab`), DNS (módulo `dns_loja` contra o 172.20.10.10) e ICMP (api, db, cliente-carga e as interfaces WAN `10.0.0.1` e `10.0.0.2` dos roteadores `r-matriz` e `r-filial`).
 
 **Regras de alerta (`prometheus/rules.yml`).**
 
@@ -296,9 +294,9 @@ A `SondaFilialInacessivel` cobre a queda do enlace: quando a WAN cai, o Promethe
 
 **Alertmanager.** Agrupa por `alertname`, `job` e `severity` (espera 10 s, intervalo de 30 s, repetição a cada 2 h) e envia e-mail na abertura e na recuperação.
 
-**Grafana.** Datasources (Prometheus e Loki) e o dashboard `Cafe Planalto - Observabilidade (USE, RED, Negocio e SLO)` são provisionados por `grafana/provisioning/` e `grafana/dashboards/`. O dashboard tem 8 painéis: requisições por segundo, latência p95 (meta de 300 ms), taxa de erro 5xx, pedidos e faturamento, sondas da filial, CPU e memória, conexões do PostgreSQL e do Nginx, e logs.
+**Grafana.** Datasources (Prometheus e Loki) e os dashboards são provisionados automaticamente a partir de `grafana/provisioning/` e `grafana/dashboards/`, cobrindo métricas de infraestrutura (USE), aplicação (RED), negócio, SLOs (disponibilidade e latência p95 de 300 ms) e logs correlacionados.
 
-**Loki e Alloy.** O Alloy lê os logs de todos os contêineres pelo socket do Docker e os envia ao Loki, com o rótulo `job="docker"`. A API escreve logs em JSON, que ficam consultáveis em LogQL.
+**Loki e Alloy.** O Alloy lê os logs de todos os contêineres pelo socket do Docker e os envia ao Loki, com rótulos por serviço/contêiner (`job="docker"`). A API escreve logs estruturados em JSON, que ficam consultáveis em LogQL diretamente nos painéis do Grafana.
 
 ## Estrutura do repositório
 
@@ -314,9 +312,8 @@ alertmanager/ alertmanager.yml (a senha SMTP nunca é versionada)
 blackbox/     módulos do blackbox exporter (http, dns e icmp)
 alloy/        coleta de logs dos contêineres para o Loki
 loki/         configuração do Loki
-grafana/      provisionamento e JSON do dashboard
-scripts/      utilitários                                (em construção)
-docs/         diagrama, endereçamento e relatório        (em construção)
+grafana/      provisionamento e JSON dos dashboards
+docs/         diagrama da topologia, plano de endereçamento e relatório técnico (PDF)
 ```
 
 ## Problemas comuns
@@ -333,18 +330,3 @@ docs/         diagrama, endereçamento e relatório        (em construção)
 - **IP de um nó some depois de `docker stop` e `docker start`:** o IP é configurado no deploy. Confira com `docker exec clab-cafeplanalto-<nó> ip -4 -o addr show eth1`; se vier vazio, rode `make redeploy`.
 - **E-mails não chegam:** confira se `zabbix/notificacao.env` existe e se a senha é uma senha de app do Gmail.
 - **`make down` apagou a pasta `dados/`:** é de propósito, para cada subida começar limpa.
-
-## Estado atual (será removido na versão final)
-
-**Pronto:** topologia com rotas estáticas, DNS, loja em três camadas com métricas, logs JSON e injeção de falhas, carga contínua, Zabbix completo (agentes, SNMP com LLD, ICMP, cenário web, triggers com dependências, mapa, e-mail e dashboard), Prometheus com 13 alvos e regras, Alertmanager enviando e-mail, Grafana e Loki provisionados.
-
-**Pendente:**
-- Logs no Loki: rótulo `container` no Alloy e consulta do painel de logs (O1).
-- Link do painel de erros até os logs do intervalo (O2).
-- Painel de SLO com SLI, meta e orçamento de erro restante (O3).
-- Dividir o dashboard em três (infraestrutura USE, aplicação RED e negócio).
-- ICMP do blackbox cobrindo os roteadores.
-- Conferir os itens do cenário web do Zabbix.
-- Ensaiar as falhas 2 a 7 (a 1 foi ensaiada; a rota da falha 2 é gerenciada pelo FRR, e o efeito do `ip route del` precisa ser confirmado).
-- Testar o `make up` em Linux nativo (notebook do Vinícius).
-- Pasta `docs/` (diagrama, endereçamento e rotas) e relatório em PDF.
