@@ -7,22 +7,22 @@ discovery.docker "containers" {
   host = "unix:///var/run/docker.sock"
 }
 
-// rotulo "container" = nome do conteiner sem o prefixo clab-cafeplanalto-
-discovery.relabel "containers" {
-  targets = discovery.docker.containers.targets
-
-  rule {
-    source_labels = ["__meta_docker_container_name"]
-    regex         = "/clab-cafeplanalto-(.*)"
-    target_label  = "container"
-  }
-}
-
 loki.source.docker "containers" {
   host       = "unix:///var/run/docker.sock"
-  targets    = discovery.relabel.containers.output
+  targets    = discovery.docker.containers.targets
   labels     = { job = "docker" }
+  forward_to = [loki.relabel.container_name.receiver]
+}
+
+loki.relabel "container_name" {
   forward_to = [loki.write.local.receiver]
+
+  rule {
+    source_labels = ["service_name"]
+    regex         = "^/?clab-cafeplanalto-(.+)$"
+    replacement   = "$1"
+    target_label  = "container"
+  }
 }
 
 loki.write "local" {
