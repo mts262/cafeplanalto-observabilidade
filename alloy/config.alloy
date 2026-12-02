@@ -1,5 +1,5 @@
 logging {
-  level = "info"
+  level  = "info"
   format = "logfmt"
 }
 
@@ -7,9 +7,20 @@ discovery.docker "containers" {
   host = "unix:///var/run/docker.sock"
 }
 
+// rotulo "container" = nome do conteiner sem o prefixo clab-cafeplanalto-
+discovery.relabel "containers" {
+  targets = discovery.docker.containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/clab-cafeplanalto-(.*)"
+    target_label  = "container"
+  }
+}
+
 loki.source.docker "containers" {
   host       = "unix:///var/run/docker.sock"
-  targets    = discovery.docker.containers.targets
+  targets    = discovery.relabel.containers.output
   labels     = { job = "docker" }
   forward_to = [loki.write.local.receiver]
 }
