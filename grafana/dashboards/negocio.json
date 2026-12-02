@@ -135,7 +135,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(increase(pedidos_valor_reais_total[$__range])) / sum(increase(pedidos_criados_total[$__range]))",
+          "expr": "sum(increase(pedidos_valor_reais_total[$__range])) / clamp_min(sum(increase(pedidos_criados_total[$__range])), 1)",
           "instant": true
         }
       ],
