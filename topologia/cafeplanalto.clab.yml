@@ -10,25 +10,25 @@ topology:
       kind: frr
       image: cafeplanalto/roteador:latest
       binds:
-- ../imagens/roteador/snmpd.conf:/etc/snmp/snmpd.conf:ro
+        - ../imagens/roteador/snmpd.conf:/etc/snmp/snmpd.conf:ro
       exec:
-- snmpd -C -c /etc/snmp/snmpd.conf -Lf /var/log/snmpd.log -p /var/run/snmpd.pid
+        - snmpd -C -c /etc/snmp/snmpd.conf -Lf /var/log/snmpd.log -p /var/run/snmpd.pid
       startup-config: configs/r-matriz/frr.conf
       enforce-startup-config: true
       daemons:
-- staticd
+        - staticd
 
     r-filial:
       kind: frr
       image: cafeplanalto/roteador:latest
       binds:
-- ../imagens/roteador/snmpd.conf:/etc/snmp/snmpd.conf:ro
+        - ../imagens/roteador/snmpd.conf:/etc/snmp/snmpd.conf:ro
       exec:
-- snmpd -C -c /etc/snmp/snmpd.conf -Lf /var/log/snmpd.log -p /var/run/snmpd.pid
+        - snmpd -C -c /etc/snmp/snmpd.conf -Lf /var/log/snmpd.log -p /var/run/snmpd.pid
       startup-config: configs/r-filial/frr.conf
       enforce-startup-config: true
       daemons:
-- staticd
+        - staticd
 
     br-servicos:
       kind: bridge
@@ -43,12 +43,12 @@ topology:
       kind: linux
       image: cafeplanalto/dns:latest
       binds:
-- ../dns/Corefile:/etc/coredns/Corefile:ro
-- ../dns/cafeplanalto.lab.zone:/etc/coredns/cafeplanalto.lab.zone:ro
+        - ../dns/Corefile:/etc/coredns/Corefile:ro
+        - ../dns/cafeplanalto.lab.zone:/etc/coredns/cafeplanalto.lab.zone:ro
       exec:
-- ip addr add 172.20.10.10/24 dev eth1
-- ip route add 172.20.0.0/16 via 172.20.10.1
-- ip route add 10.0.0.0/30 via 172.20.10.1
+        - ip addr add 172.20.10.10/24 dev eth1
+        - ip route add 172.20.0.0/16 via 172.20.10.1
+        - ip route add 10.0.0.0/30 via 172.20.10.1
 
     db:
       kind: linux
@@ -58,11 +58,11 @@ topology:
         POSTGRES_PASSWORD: loja123
         POSTGRES_DB: loja
       binds:
-- ../app/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+        - ../app/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
       exec:
-- ip addr add 172.20.10.22/24 dev eth1
-- ip route add 172.20.0.0/16 via 172.20.10.1
-- ip route add 10.0.0.0/30 via 172.20.10.1
+        - ip addr add 172.20.10.22/24 dev eth1
+        - ip route add 172.20.0.0/16 via 172.20.10.1
+        - ip route add 10.0.0.0/30 via 172.20.10.1
 
     api:
       kind: linux
@@ -73,21 +73,21 @@ topology:
         DB_PASSWORD: loja123
         DB_NAME: loja
       exec:
-- ip addr add 172.20.10.21/24 dev eth1
-- ip route add 172.20.0.0/16 via 172.20.10.1
-- ip route add 10.0.0.0/30 via 172.20.10.1
-- sh -c 'echo "nameserver 172.20.10.10" > /etc/resolv.conf'
+        - ip addr add 172.20.10.21/24 dev eth1
+        - ip route add 172.20.0.0/16 via 172.20.10.1
+        - ip route add 10.0.0.0/30 via 172.20.10.1
+        - sh -c 'echo "nameserver 172.20.10.10" > /etc/resolv.conf'
 
     web:
       kind: linux
       image: nginx:alpine
       binds:
-- ../imagens/web/default.conf:/etc/nginx/conf.d/default.conf:ro
-- ../imagens/web/index.html:/usr/share/nginx/html/index.html:ro
+        - ../imagens/web/default.conf:/etc/nginx/conf.d/default.conf:ro
+        - ../imagens/web/index.html:/usr/share/nginx/html/index.html:ro
       exec:
-- ip addr add 172.20.10.20/24 dev eth1
-- ip route add 172.20.0.0/16 via 172.20.10.1
-- ip route add 10.0.0.0/30 via 172.20.10.1
+        - ip addr add 172.20.10.20/24 dev eth1
+        - ip route add 172.20.0.0/16 via 172.20.10.1
+        - ip route add 10.0.0.0/30 via 172.20.10.1
 
     zabbix-db:
       kind: linux
@@ -97,9 +97,9 @@ topology:
         POSTGRES_PASSWORD: zabbix123
         POSTGRES_DB: zabbix
       exec:
-- ip addr add 172.20.99.12/24 dev eth1
-- ip route add 172.20.0.0/16 via 172.20.99.1
-- ip route add 10.0.0.0/30 via 172.20.99.1
+        - ip addr add 172.20.99.12/24 dev eth1
+        - ip route add 172.20.0.0/16 via 172.20.99.1
+        - ip route add 10.0.0.0/30 via 172.20.99.1
 
     zabbix-server:
       kind: linux
@@ -111,17 +111,17 @@ topology:
         POSTGRES_PASSWORD: zabbix123
         POSTGRES_DB: zabbix
       exec:
-- ip addr add 172.20.99.10/24 dev eth1
-- ip route add 172.20.0.0/16 via 172.20.99.1
-- ip route add 10.0.0.0/30 via 172.20.99.1
-- sh -c 'echo "nameserver 172.20.10.10" > /etc/resolv.conf'
+        - ip addr add 172.20.99.10/24 dev eth1
+        - ip route add 172.20.0.0/16 via 172.20.99.1
+        - ip route add 10.0.0.0/30 via 172.20.99.1
+        - sh -c 'echo "nameserver 172.20.10.10" > /etc/resolv.conf'
 
     zabbix-web:
       kind: linux
       image: zabbix/zabbix-web-nginx-pgsql:alpine-8.0-latest
       user: root
       ports:
-- 8080:8080
+        - 8080:8080
       env:
         DB_SERVER_HOST: 172.20.99.12
         POSTGRES_USER: zabbix
@@ -131,10 +131,10 @@ topology:
         ZBX_SERVER_NAME: "Cafe Planalto"
         PHP_TZ: America/Bahia
       exec:
-- ip addr add 172.20.99.11/24 dev eth1
-- ip route add 172.20.0.0/16 via 172.20.99.1
-- ip route add 10.0.0.0/30 via 172.20.99.1
-- sh -c 'echo "nameserver 172.20.10.10" > /etc/resolv.conf'
+        - ip addr add 172.20.99.11/24 dev eth1
+        - ip route add 172.20.0.0/16 via 172.20.99.1
+        - ip route add 10.0.0.0/30 via 172.20.99.1
+        - sh -c 'echo "nameserver 172.20.10.10" > /etc/resolv.conf'
 
     agent-dns:
       kind: linux
@@ -176,67 +176,67 @@ topology:
       kind: linux
       image: cafeplanalto/carga:latest
       binds:
-- ../carga/loja.js:/carga/loja.js:ro
-- ../carga/entrypoint.sh:/carga/entrypoint.sh:ro
+        - ../carga/loja.js:/carga/loja.js:ro
+        - ../carga/entrypoint.sh:/carga/entrypoint.sh:ro
       cmd: sh /carga/entrypoint.sh
       exec:
-- ip addr add 172.20.20.20/24 dev eth1
-- ip route add 172.20.0.0/16 via 172.20.20.1
-- ip route add 10.0.0.0/30 via 172.20.20.1
-- sh -c 'echo "nameserver 172.20.10.10" > /etc/resolv.conf'
+        - ip addr add 172.20.20.20/24 dev eth1
+        - ip route add 172.20.0.0/16 via 172.20.20.1
+        - ip route add 10.0.0.0/30 via 172.20.20.1
+        - sh -c 'echo "nameserver 172.20.10.10" > /etc/resolv.conf'
 
 
     prometheus:
       kind: linux
       image: prom/prometheus:v3.16.0
       ports:
-- 9090:9090
+        - 9090:9090
       binds:
-- ../prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
-- ../prometheus/rules.yml:/etc/prometheus/rules.yml:ro
-- ../dados/prometheus:/prometheus
+        - ../prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+        - ../prometheus/rules.yml:/etc/prometheus/rules.yml:ro
+        - ../dados/prometheus:/prometheus
       cmd: --config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/prometheus --storage.tsdb.retention.time=3d
       exec:
-- ip addr add 172.20.99.20/24 dev eth1
-- ip route add 172.20.0.0/16 via 172.20.99.1
+        - ip addr add 172.20.99.20/24 dev eth1
+        - ip route add 172.20.0.0/16 via 172.20.99.1
 
     grafana:
       kind: linux
       image: grafana/grafana:13.3.2
       ports:
-- 3000:3000
+        - 3000:3000
       env:
         GF_SECURITY_ADMIN_USER: admin
         GF_SECURITY_ADMIN_PASSWORD: admin
         GF_USERS_ALLOW_SIGN_UP: "false"
       binds:
-- ../grafana/provisioning/datasources/datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml:ro
-- ../grafana/provisioning/dashboards/dashboards.yml:/etc/grafana/provisioning/dashboards/dashboards.yml:ro
-- ../grafana/dashboards:/var/lib/grafana/dashboards:ro
-- ../dados/grafana:/var/lib/grafana
+        - ../grafana/provisioning/datasources/datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml:ro
+        - ../grafana/provisioning/dashboards/dashboards.yml:/etc/grafana/provisioning/dashboards/dashboards.yml:ro
+        - ../grafana/dashboards:/var/lib/grafana/dashboards:ro
+        - ../dados/grafana:/var/lib/grafana
       exec:
-- ip addr add 172.20.99.22/24 dev eth1
-- ip route add 172.20.0.0/16 via 172.20.99.1
+        - ip addr add 172.20.99.22/24 dev eth1
+        - ip route add 172.20.0.0/16 via 172.20.99.1
 
     alertmanager:
       kind: linux
       image: prom/alertmanager:v0.35.1
       ports:
-- 9093:9093
+        - 9093:9093
       binds:
-- ../alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
-- ../alertmanager/smtp_password:/etc/alertmanager/smtp_password:ro
+        - ../alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+        - ../alertmanager/smtp_password:/etc/alertmanager/smtp_password:ro
       cmd: --config.file=/etc/alertmanager/alertmanager.yml --web.external-url=http://localhost:9093
       exec:
-- ip addr add 172.20.99.21/24 dev eth1
-- ip route add 172.20.0.0/16 via 172.20.99.1
+        - ip addr add 172.20.99.21/24 dev eth1
+        - ip route add 172.20.0.0/16 via 172.20.99.1
 
     loki:
       kind: linux
       image: grafana/loki:3.7.10
       binds:
-- ../loki/config.yml:/etc/loki/config.yml:ro
-- ../dados/loki:/loki
+        - ../loki/config.yml:/etc/loki/config.yml:ro
+        - ../dados/loki:/loki
       cmd: -config.file=/etc/loki/config.yml
 
     alloy:
@@ -244,45 +244,45 @@ topology:
       image: grafana/alloy:v1.22.0
       user: root
       binds:
-- ../alloy/config.alloy:/etc/alloy/config.alloy:ro
-- /var/run/docker.sock:/var/run/docker.sock
+        - ../alloy/config.alloy:/etc/alloy/config.alloy:ro
+        - /var/run/docker.sock:/var/run/docker.sock
       cmd: run --server.http.listen-addr=0.0.0.0:12345 --storage.path=/var/lib/alloy/data /etc/alloy/config.alloy
 
     blackbox:
       kind: linux
       image: prom/blackbox-exporter:v0.29.1
       binds:
-- ../blackbox/blackbox.yml:/etc/blackbox/blackbox.yml:ro
+        - ../blackbox/blackbox.yml:/etc/blackbox/blackbox.yml:ro
       cmd: --config.file=/etc/blackbox/blackbox.yml
       exec:
-- ip addr add 172.20.20.30/24 dev eth1
-- ip route add 172.20.0.0/16 via 172.20.20.1
-- ip route add 10.0.0.0/30 via 172.20.20.1
-- sh -c 'echo "nameserver 172.20.10.10" > /etc/resolv.conf'
+        - ip addr add 172.20.20.30/24 dev eth1
+        - ip route add 172.20.0.0/16 via 172.20.20.1
+        - ip route add 10.0.0.0/30 via 172.20.20.1
+        - sh -c 'echo "nameserver 172.20.10.10" > /etc/resolv.conf'
 
     node-exporter:
       kind: linux
       image: prom/node-exporter:v1.9.1
       binds:
-- /:/host:ro
+        - /:/host:ro
       cmd: --path.rootfs=/host
       exec:
-- ip addr add 172.20.99.24/24 dev eth1
-- ip route add 172.20.0.0/16 via 172.20.99.1
+        - ip addr add 172.20.99.24/24 dev eth1
+        - ip route add 172.20.0.0/16 via 172.20.99.1
 
     cadvisor:
       kind: linux
       image: gcr.io/cadvisor/cadvisor:v0.51.0
       privileged: true
       binds:
-- /:/rootfs:ro
-- /var/run:/var/run:ro
-- /sys:/sys:ro
-- /var/lib/docker/:/var/lib/docker:ro
-- /dev/disk/:/dev/disk:ro
+        - /:/rootfs:ro
+        - /var/run:/var/run:ro
+        - /sys:/sys:ro
+        - /var/lib/docker/:/var/lib/docker:ro
+        - /dev/disk/:/dev/disk:ro
       exec:
-- ip addr add 172.20.99.25/24 dev eth1
-- ip route add 172.20.0.0/16 via 172.20.99.1
+        - ip addr add 172.20.99.25/24 dev eth1
+        - ip route add 172.20.0.0/16 via 172.20.99.1
 
     postgres-exporter:
       kind: linux
@@ -290,8 +290,8 @@ topology:
       env:
         DATA_SOURCE_NAME: "postgresql://loja:loja123@172.20.10.22:5432/loja?sslmode=disable"
       exec:
-- ip addr add 172.20.99.26/24 dev eth1
-- ip route add 172.20.0.0/16 via 172.20.99.1
+        - ip addr add 172.20.99.26/24 dev eth1
+        - ip route add 172.20.0.0/16 via 172.20.99.1
 
     nginx-exporter:
       kind: linux
@@ -299,27 +299,27 @@ topology:
       cmd: --nginx.scrape-uri=http://172.20.10.20/stub_status
 
   links:
-- endpoints: ["r-matriz:eth1", "r-filial:eth1"]
-- endpoints: ["r-matriz:eth2", "br-servicos:svc1"]
-- endpoints: ["r-matriz:eth3", "br-gestao:gest1"]
-- endpoints: ["r-filial:eth2", "br-filial:fil1"]
-- endpoints: ["dns:eth1", "br-servicos:dns1"]
-- endpoints: ["db:eth1", "br-servicos:db1"]
-- endpoints: ["api:eth1", "br-servicos:api1"]
-- endpoints: ["web:eth1", "br-servicos:web1"]
-- endpoints: ["zabbix-db:eth1", "br-gestao:zdb1"]
-- endpoints: ["zabbix-server:eth1", "br-gestao:zsrv1"]
-- endpoints: ["zabbix-web:eth1", "br-gestao:zweb1"]
-- endpoints: ["cliente-carga:eth1", "br-filial:carga1"]
+    - endpoints: ["r-matriz:eth1", "r-filial:eth1"]
+    - endpoints: ["r-matriz:eth2", "br-servicos:svc1"]
+    - endpoints: ["r-matriz:eth3", "br-gestao:gest1"]
+    - endpoints: ["r-filial:eth2", "br-filial:fil1"]
+    - endpoints: ["dns:eth1", "br-servicos:dns1"]
+    - endpoints: ["db:eth1", "br-servicos:db1"]
+    - endpoints: ["api:eth1", "br-servicos:api1"]
+    - endpoints: ["web:eth1", "br-servicos:web1"]
+    - endpoints: ["zabbix-db:eth1", "br-gestao:zdb1"]
+    - endpoints: ["zabbix-server:eth1", "br-gestao:zsrv1"]
+    - endpoints: ["zabbix-web:eth1", "br-gestao:zweb1"]
+    - endpoints: ["cliente-carga:eth1", "br-filial:carga1"]
 
-- endpoints: ["prometheus:eth1", "br-gestao:prom1"]
-- endpoints: ["grafana:eth1", "br-gestao:graf1"]
-- endpoints: ["alertmanager:eth1", "br-gestao:am1"]
-- endpoints: ["loki:eth1", "br-gestao:loki1"]
-- endpoints: ["alloy:eth1", "br-gestao:alloy1"]
-- endpoints: ["blackbox:eth1", "br-filial:probe1"]
+    - endpoints: ["prometheus:eth1", "br-gestao:prom1"]
+    - endpoints: ["grafana:eth1", "br-gestao:graf1"]
+    - endpoints: ["alertmanager:eth1", "br-gestao:am1"]
+    - endpoints: ["loki:eth1", "br-gestao:loki1"]
+    - endpoints: ["alloy:eth1", "br-gestao:alloy1"]
+    - endpoints: ["blackbox:eth1", "br-filial:probe1"]
 
-- endpoints: ["node-exporter:eth1", "br-gestao:nexp1"]
-- endpoints: ["cadvisor:eth1", "br-gestao:cadv1"]
-- endpoints: ["postgres-exporter:eth1", "br-gestao:pgexp1"]
-- endpoints: ["nginx-exporter:eth1", "br-gestao:ngexp1"]
+    - endpoints: ["node-exporter:eth1", "br-gestao:nexp1"]
+    - endpoints: ["cadvisor:eth1", "br-gestao:cadv1"]
+    - endpoints: ["postgres-exporter:eth1", "br-gestao:pgexp1"]
+    - endpoints: ["nginx-exporter:eth1", "br-gestao:ngexp1"]
