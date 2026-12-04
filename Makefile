@@ -54,3 +54,8 @@ ips-extra:
 	  sudo nsenter -t $$pid -n ip route add 172.20.0.0/16 via 172.20.99.1 2>/dev/null || true; \
 	  sudo nsenter -t $$pid -n ip route add 10.0.0.0/30 via 172.20.99.1 2>/dev/null || true; \
 	done
+
+.PHONY: religar-r-filial
+
+religar-r-filial:
+	bash scripts/religar-r-filial.sh
