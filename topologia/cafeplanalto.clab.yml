@@ -39,30 +39,42 @@ topology:
     br-filial:
       kind: bridge
 
+    dns-net:
+      kind: linux
+      image: alpine:3.20
+      cmd: sleep infinity
+      exec:
+        - ip addr add 172.20.10.10/24 dev eth1
+        - ip route add 172.20.0.0/16 via 172.20.10.1
+        - ip route add 10.0.0.0/30 via 172.20.10.1
+
     dns:
       kind: linux
       image: cafeplanalto/dns:latest
+      network-mode: container:dns-net
       binds:
         - ../dns/Corefile:/etc/coredns/Corefile:ro
         - ../dns/cafeplanalto.lab.zone:/etc/coredns/cafeplanalto.lab.zone:ro
+
+    db-net:
+      kind: linux
+      image: alpine:3.20
+      cmd: sleep infinity
       exec:
-        - ip addr add 172.20.10.10/24 dev eth1
+        - ip addr add 172.20.10.22/24 dev eth1
         - ip route add 172.20.0.0/16 via 172.20.10.1
         - ip route add 10.0.0.0/30 via 172.20.10.1
 
     db:
       kind: linux
       image: postgres:16-alpine
+      network-mode: container:db-net
       env:
         POSTGRES_USER: loja
         POSTGRES_PASSWORD: loja123
         POSTGRES_DB: loja
       binds:
         - ../app/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
-      exec:
-        - ip addr add 172.20.10.22/24 dev eth1
-        - ip route add 172.20.0.0/16 via 172.20.10.1
-        - ip route add 10.0.0.0/30 via 172.20.10.1
 
     api:
       kind: linux
@@ -139,7 +151,7 @@ topology:
     agent-dns:
       kind: linux
       image: zabbix/zabbix-agent2:alpine-8.0-latest
-      network-mode: container:dns
+      network-mode: container:dns-net
       env:
         ZBX_SERVER_HOST: 172.20.99.10
         ZBX_HOSTNAME: dns
@@ -166,7 +178,7 @@ topology:
     agent-db:
       kind: linux
       image: zabbix/zabbix-agent2:alpine-8.0-latest
-      network-mode: container:db
+      network-mode: container:db-net
       env:
         ZBX_SERVER_HOST: 172.20.99.10
         ZBX_HOSTNAME: db
@@ -303,8 +315,8 @@ topology:
     - endpoints: ["r-matriz:eth2", "br-servicos:svc1"]
     - endpoints: ["r-matriz:eth3", "br-gestao:gest1"]
     - endpoints: ["r-filial:eth2", "br-filial:fil1"]
-    - endpoints: ["dns:eth1", "br-servicos:dns1"]
-    - endpoints: ["db:eth1", "br-servicos:db1"]
+    - endpoints: ["dns-net:eth1", "br-servicos:dns1"]
+    - endpoints: ["db-net:eth1", "br-servicos:db1"]
     - endpoints: ["api:eth1", "br-servicos:api1"]
     - endpoints: ["web:eth1", "br-servicos:web1"]
     - endpoints: ["zabbix-db:eth1", "br-gestao:zdb1"]
