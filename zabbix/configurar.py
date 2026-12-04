@@ -130,6 +130,13 @@ def esperar_login():
                     "password": SENHA,
                 },
             )
+            # o banco do Zabbix pode ainda estar importando os templates:
+            # so considera pronto quando os templates usados ja existem
+            nomes = [LINUX, NETDEV, ICMP, "Nginx by Zabbix agent",
+                     "PostgreSQL by Zabbix agent 2"]
+            achados = api("template.get", {"output": ["host"], "filter": {"host": nomes}})
+            if len(achados) < len(nomes):
+                raise RuntimeError("templates do Zabbix ainda sendo importados")
             return
 
         except Exception as erro:
@@ -1419,13 +1426,15 @@ if __name__ == "__main__":
         status_icmp()
         status_problemas()
     else:
-        for tentativa in range(1, 4):
+        for tentativa in range(1, 6):
             try:
                 configurar()
                 break
-            except OSError as erro:
-                print(f'Zabbix demorou a responder ({erro}); tentativa {tentativa}/3')
-                time.sleep(15)
+            except (OSError, RuntimeError) as erro:
+                if isinstance(erro, RuntimeError) and "Database error" not in str(erro):
+                    raise
+                print(f'Zabbix ainda nao esta estavel ({erro}); tentativa {tentativa}/5')
+                time.sleep(20)
         else:
             sys.exit('Zabbix nao respondeu a tempo')
 
