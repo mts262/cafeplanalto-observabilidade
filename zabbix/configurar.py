@@ -196,6 +196,36 @@ SERVICOS = [
     ),
 ]
 
+ICMP_PING = "icmpping[,3,100,,1000]"
+ICMP_SEC = "icmppingsec[,3,100,,1000]"
+ICMP_LOSS = "icmppingloss[,10,50,,1000]"
+
+ICMP_RAPIDO = [
+    ("ICMP rapido: ping", ICMP_PING, 3, ""),
+    ("ICMP rapido: latencia", ICMP_SEC, 0, "s"),
+    ("ICMP rapido: perda", ICMP_LOSS, 0, "%"),
+]
+
+
+def itens_icmp_rapido():
+    """ICMP a cada 10 s no r-filial (os itens do template sao de 1 min):
+    a queda e a degradacao da WAN aparecem em cerca de 30 s."""
+    hid = id_host("r-filial")
+    interfaces = api("hostinterface.get", {"hostids": hid, "output": ["interfaceid"]})
+    if not interfaces:
+        print("ERRO: r-filial sem interface para os itens ICMP rapidos")
+        return
+    for nome, chave, tipo_valor, unidade in ICMP_RAPIDO:
+        if api("item.get", {"hostids": hid, "filter": {"key_": chave}, "output": ["itemid"]}):
+            continue
+        api("item.create", {
+            "name": nome, "key_": chave, "hostid": hid, "type": 3,
+            "value_type": tipo_valor, "delay": "10s", "units": unidade,
+            "interfaceid": interfaces[0]["interfaceid"],
+        })
+        print("Item criado: r-filial", chave)
+
+
 T_MATRIZ = "Roteador r-matriz inacessivel (ICMP)"
 T_WAN = "Enlace WAN fora: r-filial inacessivel (ICMP)"
 T_WAN_RUIM = "Enlace WAN degradado (latencia > 150 ms ou perda > 2%)"
@@ -218,14 +248,14 @@ TRIGGERS = [
     (
         "r-filial",
         T_WAN,
-        "max(/r-filial/icmpping,#3)=0",
+        f"max(/r-filial/{ICMP_PING},#3)=0",
         5,
         [("r-matriz", T_MATRIZ)],
     ),
     (
         "r-filial",
         T_WAN_RUIM,
-        "(avg(/r-filial/icmppingsec,#3)>0.15 or avg(/r-filial/icmppingloss,#3)>2) and last(/r-filial/icmpping)=1",
+        f"min(/r-filial/{ICMP_PING},#3)=1 and (avg(/r-filial/{ICMP_SEC},#3)>0.15 or avg(/r-filial/{ICMP_LOSS},#3)>2)",
         3,
         [("r-filial", T_WAN)],
     ),
@@ -1135,13 +1165,14 @@ def configurar():
     print("Grupo:", GRUPO)
 
     cadastrar_hosts(gid)
+    itens_icmp_rapido()
 
     grafico(
         "r-filial",
         "Enlace WAN: latencia (s) e perda (%) por ICMP",
         [
-            ("icmppingsec", "1A7C11", 0),
-            ("icmppingloss", "F63100", 1),
+            (ICMP_SEC, "1A7C11", 0),
+            (ICMP_LOSS, "F63100", 1),
         ],
     )
 

@@ -49,16 +49,16 @@ groups:
       - alert: TaxaErrosHTTPAlta
         expr: |
           (
-            sum(rate(http_requests_total{status=~"5.."}[5m]))
+            sum(rate(http_requests_total{status=~"5.."}[1m]))
             /
-            clamp_min(sum(rate(http_requests_total[5m])), 0.001)
+            clamp_min(sum(rate(http_requests_total[1m])), 0.001)
           ) > 0.05
-        for: 2m
+        for: 15s
         labels:
           severity: critical
         annotations:
           summary: "Mais de 5% de respostas HTTP 5xx"
-          description: "Taxa de erro 5xx acima do limite de 5% em janela de 5m."
+          description: "Taxa de erro 5xx acima do limite de 5% em janela de 1m."
 
       - alert: ExporterOuBancoIndisponivel
         expr: up{job=~"node_exporter|cadvisor|postgres_exporter|nginx_exporter"} == 0
